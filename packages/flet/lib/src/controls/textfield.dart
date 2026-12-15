@@ -43,14 +43,28 @@ class _TextFieldControlState extends State<TextFieldControl> {
   TextSelection? _selection;
   void Function()? _stopPasteListener;
 
-  KeyEventResult _handleTextFieldKeyEvent(KeyEvent event,
+  KeyEventResult _handleTextFieldKeyEvent(FocusNode node, KeyEvent event,
       {required bool submitOnEnter}) {
-    // ignore up/down arrow keys if flag is set
-    if ((event is KeyDownEvent || event is KeyRepeatEvent) &&
-        widget.control.getBool("ignore_up_down_keys", false)! &&
-        (event.logicalKey == LogicalKeyboardKey.arrowUp ||
-            event.logicalKey == LogicalKeyboardKey.arrowDown)) {
-      return KeyEventResult.handled;
+    if (event is KeyDownEvent || event is KeyRepeatEvent) {
+      final isUp = event.logicalKey == LogicalKeyboardKey.arrowUp;
+      final isDown = event.logicalKey == LogicalKeyboardKey.arrowDown;
+
+      if (isUp || isDown) {
+        // ignore up/down arrow keys if flag is set
+        if (widget.control.getBool("ignore_up_down_keys", false)!) {
+          return KeyEventResult.handled;
+        }
+
+        // opt-in: move focus to the neighbouring control
+        if (widget.control.getBool("move_focus_on_up_down_keys", false)!) {
+          final context = node.context;
+          if (context != null) {
+            FocusTraversalGroup.maybeOf(context)?.inDirection(
+                node, isUp ? TraversalDirection.up : TraversalDirection.down);
+          }
+          return KeyEventResult.handled;
+        }
+      }
     }
 
     // Ctrl/Cmd+V: report a clipboard image to `on_paste_files` (native;
@@ -86,12 +100,12 @@ class _TextFieldControlState extends State<TextFieldControl> {
     _controller.addListener(_handleControllerChange);
     _shiftEnterfocusNode = FocusNode(
       onKeyEvent: (FocusNode node, KeyEvent event) =>
-          _handleTextFieldKeyEvent(event, submitOnEnter: true),
+          _handleTextFieldKeyEvent(node, event, submitOnEnter: true),
     );
     _shiftEnterfocusNode.addListener(_onShiftEnterFocusChange);
     _focusNode = FocusNode(
       onKeyEvent: (FocusNode node, KeyEvent event) =>
-          _handleTextFieldKeyEvent(event, submitOnEnter: false),
+          _handleTextFieldKeyEvent(node, event, submitOnEnter: false),
     );
     _focusNode.addListener(_onFocusChange);
     widget.control.addInvokeMethodListener(_invokeMethod);

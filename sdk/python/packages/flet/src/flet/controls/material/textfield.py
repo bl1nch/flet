@@ -565,6 +565,14 @@ class TextField(FormFieldControl, AdaptiveControl):
     `Enter` fires :attr:`on_submit` event.
     """
 
+    move_focus_on_up_down_keys: bool = False
+    """
+    Whether to move focus to the nearest focusable control above or below
+    when Arrow-Up or Arrow-Down is pressed in this field.
+
+    Has no effect if :attr:`ignore_up_down_keys` is `True`.
+    """
+
     ignore_up_down_keys: bool = False
     """
     Whether to intercept Arrow-Up and Arrow-Down when this field has focus.
